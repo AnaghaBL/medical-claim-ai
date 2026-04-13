@@ -1,0 +1,72 @@
+// ═══════════════════════════════════════════════════════
+// Prisma Schema — Medical Claim AI (SQLite)
+// ═══════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Case ────────────────────────────────────────────
+
+model Case {
+  id              String    @id @default(cuid())
+  status          String    @default("PENDING")
+  patientId       String
+  claimNumber     String    @unique
+
+  // Uploaded artifacts
+  imageFilePath   String
+  radiologyReport String
+
+  // Claim package (stored as JSON string)
+  claimPackage    String
+
+  // Timeline metadata
+  admissionDate       DateTime
+  procedureDate       DateTime
+  scanDate            DateTime
+  dischargeDate       DateTime?
+  claimSubmissionDate  DateTime
+
+  // Relations
+  analysisResult  AnalysisResult?
+
+  // Timestamps
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("cases")
+}
+
+// ─── Analysis Result ─────────────────────────────────
+
+model AnalysisResult {
+  id              String   @id @default(cuid())
+
+  // Foreign key
+  caseId          String   @unique
+  case            Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  // AI findings (stored as JSON strings)
+  imageFindings      String
+  reportFindings     String
+  correlation        String
+  timelineValidation String
+  riskAssessment     String
+  adjudication       String
+
+  // Summary fields for quick queries
+  riskScore       Float
+  riskLevel       String
+  recommendation  String
+
+  // Timestamps
+  analyzedAt      DateTime @default(now())
+
+  @@map("analysis_results")
+}
